@@ -29,6 +29,7 @@ describe("parsePublishRequest", () => {
   it.each([
     ["html", "<!doctype html><html></html>"],
     ["md", "# Agent notes"],
+    ["svg", '<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
   ] as const)("accepts the %s Edit contract", (kind, content) => {
     expect(
       parsePublishRequest({ kind, content, editSlug: " abc12345 ", editToken: "legacy" })
@@ -40,6 +41,17 @@ describe("parsePublishRequest", () => {
         artifact: { kind, content },
         editToken: "legacy",
       },
+    });
+  });
+
+  it.each([
+    ["html", "<!doctype html><html></html>"],
+    ["md", "# Agent notes"],
+    ["svg", '<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
+  ] as const)("accepts the %s create contract", (kind, content) => {
+    expect(parsePublishRequest({ kind, content, title: " Diagram " })).toEqual({
+      ok: true,
+      value: { mode: "create", artifact: { kind, content }, title: "Diagram" },
     });
   });
 

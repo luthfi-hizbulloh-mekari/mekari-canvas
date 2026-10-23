@@ -82,12 +82,14 @@ error_message() { # body fallback
      then .error else $fallback end' <<<"$1" 2>/dev/null || printf '%s' "$2"
 }
 
-warn_if_stale() {
-  local warning
-  warning=$(jq -r \
-    'if type == "object" and (.skillPackageWarning | type) == "string"
-     then .skillPackageWarning else empty end' <<<"$1" 2>/dev/null || true)
-  [[ -z "$warning" ]] || echo "mekari-canvas: $warning" >&2
+print_response_warnings() {
+  local warnings warning
+  warnings=$(jq -r \
+    'if type == "object" then (.skillPackageWarning, .publicShareWarning)
+       | select(type == "string") else empty end' <<<"$1" 2>/dev/null || true)
+  while IFS= read -r warning; do
+    [[ -z "$warning" ]] || echo "mekari-canvas: $warning" >&2
+  done <<<"$warnings"
 }
 
 api() {
@@ -112,6 +114,7 @@ detect_kind() {
   case "$extension" in
     md) echo md ;;
     html|htm) echo html ;;
+    svg) echo svg ;;
     zip) echo trace ;;
     *)
       if head -c 2048 "$file" | grep -qiE '<html|<!DOCTYPE'; then echo html; else echo md; fi
@@ -401,7 +404,7 @@ cmd_publish() {
     message=$(error_message "$HTTP_BODY" "publish failed")
     die "publish failed (HTTP $HTTP_STATUS): $message"
   fi
-  warn_if_stale "$HTTP_BODY"
+  print_response_warnings "$HTTP_BODY"
 
   slug=$(echo "$HTTP_BODY" | jq -r '.slug // empty')
   [[ -n "$slug" ]] || die "invalid publish response"
@@ -464,7 +467,7 @@ cmd_edit() {
     message=$(error_message "$HTTP_BODY" "edit failed")
     die "edit failed (HTTP $HTTP_STATUS): $message"
   fi
-  warn_if_stale "$HTTP_BODY"
+  print_response_warnings "$HTTP_BODY"
 
   published_slug=$(echo "$HTTP_BODY" | jq -r '.slug // empty')
   [[ -n "$published_slug" ]] || die "invalid publish response"

@@ -1,4 +1,5 @@
 import { getApiBase } from "@/lib/api-base";
+import { ARTIFACT_KIND, PUBLIC_SHARE_WARNING } from "@/lib/artifact-kind";
 import { parsePublishRequest } from "@/lib/publish-request";
 import { PublishError, publishShare } from "@/lib/publish-share";
 import { getPublisherIdentity, MEKARI_SIGN_IN_OR_TOKEN_REQUIRED } from "@/lib/publisher-session";
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
       ...result,
       shortLink: `${getApiBase(req)}/s/${result.slug}`,
       ...(skillPackageWarning ? { skillPackageWarning } : {}),
+      ...(ARTIFACT_KIND[result.kind].public ? { publicShareWarning: PUBLIC_SHARE_WARNING } : {}),
     });
   } catch (err) {
     if (err instanceof PublishError) {

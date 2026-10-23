@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { PUBLIC_SHARE_WARNING } from "@/lib/artifact-kind";
 import { CURRENT_SKILL_PACKAGE_VERSION } from "@/lib/skill-package-freshness";
 import {
   MEKARI_CANVAS_INSTALL_COMMAND,
@@ -507,6 +508,60 @@ describe("mekari-canvas publish helper", () => {
 
         expect(result.stdout).toContain(`${baseUrl}/s/abc12345`);
         expect(result.stderr).toContain("Refresh the Mekari Canvas Skill package.");
+      }
+    );
+  });
+
+  it("publishes a .svg file as an SVG Artifact", async () => {
+    const commits: Array<Record<string, unknown>> = [];
+    await withServer(
+      (request, response) => {
+        expect(request.url).toBe("/api/publish");
+        readRequestBody(request, (body) => {
+          commits.push(JSON.parse(body));
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ slug: "abc12345" }));
+        });
+      },
+      async (baseUrl) => {
+        const home = await makeHome({ apiBase: baseUrl, token: "test-token" });
+        const file = path.join(home, "share.svg");
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>';
+        await writeFile(file, `${svg}\n`);
+
+        const result = await runCanvas(home, "publish", "--new", file);
+
+        expect(result.stdout).toContain(`${baseUrl}/s/abc12345`);
+        expect(commits).toEqual([{ kind: "svg", content: svg }]);
+      }
+    );
+  });
+
+  it("prints a public Share warning to stderr and the Short link to stdout", async () => {
+    await withServer(
+      (request, response) => {
+        expect(request.url).toBe("/api/publish");
+        readRequestBody(request, () => {
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({
+            slug: "abc12345",
+            kind: "svg",
+            skillPackageWarning: "Refresh the Mekari Canvas Skill package.",
+            publicShareWarning: PUBLIC_SHARE_WARNING,
+          }));
+        });
+      },
+      async (baseUrl) => {
+        const home = await makeHome({ apiBase: baseUrl, token: "test-token" });
+        const file = path.join(home, "share.svg");
+        await writeFile(file, '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+
+        const result = await runCanvas(home, "publish", "--new", file);
+
+        expect(result.stdout).toContain(`${baseUrl}/s/abc12345`);
+        expect(result.stdout).not.toContain(PUBLIC_SHARE_WARNING);
+        expect(result.stderr).toContain(`mekari-canvas: ${PUBLIC_SHARE_WARNING}`);
+        expect(result.stderr).toContain("mekari-canvas: Refresh the Mekari Canvas Skill package.");
       }
     );
   });

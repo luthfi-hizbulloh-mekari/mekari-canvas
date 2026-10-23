@@ -1,4 +1,4 @@
-import type { TextArtifactKind } from "@/lib/artifact-kind";
+import { isTextArtifactKind, type TextArtifactKind } from "@/lib/artifact-kind";
 import { isUploadId } from "@/lib/trace-staging";
 import { validateTitle } from "@/lib/validate";
 
@@ -48,7 +48,7 @@ export function parsePublishRequest(input: unknown): ParseResult {
       return { ok: false, error: "Trace publish requires a valid uploadId" };
     }
     artifact = { kind: "trace", uploadId: body.uploadId };
-  } else if (body.kind === "html" || body.kind === "md") {
+  } else if (isTextArtifactKind(body.kind)) {
     if (typeof body.content !== "string") {
       return { ok: false, error: "Artifact content must be a string" };
     }

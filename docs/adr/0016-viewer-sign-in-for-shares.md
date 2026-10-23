@@ -1,5 +1,7 @@
 # Require Viewer sign-in for every Share
 
+Partially superseded by ADR-0017 (SVG Shares are public).
+
 Viewing any Share — HTML, Markdown, or Playwright trace, including Shares published before this change — now requires being a **Viewer**: **Mekari sign-in** (the existing Better Auth Google OAuth, `@mekari.com` only) in the browser, or a valid **Publisher API token** for agents. This reverses the v1 position that "org-only" meant link discipline plus unguessable slugs; Short links were being forwarded outside Mekari and unfurled by third-party previewers. Supersedes ADR-0003's "`/s/*` stays public" and ADR-0012's public Raw trace endpoint.
 
 **Browser flow:** a Short link opened without a session redirects to `/sign-in` and returns to the same Short link after sign-in. Authentication is checked before Share lookup so outsiders cannot distinguish live, expired, and missing slugs. Only browser page navigations are redirected — `Sec-Fetch-Mode: navigate`, or no Fetch Metadata and `Accept` containing `text/html`; other requests without a session or token receive a plain-text `401` pointing agents at `/mekari-canvas read` instead of a sign-in page they would mistake for content.

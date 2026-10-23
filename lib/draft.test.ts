@@ -38,4 +38,17 @@ describe("checkDraft", () => {
     ).toMatchObject({ ok: true, label: "✓ valid" });
     expect(checkDraft(traceDraft(1024))).toEqual({ ok: true, bytes: 1024, label: "✓ ready" });
   });
+
+  it("labels SVG drafts by validity", () => {
+    expect(
+      checkDraft({
+        kind: "svg",
+        source: "diagram.svg",
+        text: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+      })
+    ).toMatchObject({ ok: true, label: "✓ valid" });
+    expect(
+      checkDraft({ kind: "svg", source: "diagram.svg", text: "not an image" })
+    ).toMatchObject({ ok: false, label: "× not svg" });
+  });
 });

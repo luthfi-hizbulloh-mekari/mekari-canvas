@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PUBLIC_SHARE_WARNING } from "@/lib/artifact-kind";
 import { CURRENT_SKILL_PACKAGE_VERSION } from "@/lib/skill-package-freshness";
 
 const mocks = vi.hoisted(() => ({
@@ -109,5 +110,31 @@ describe("POST /api/publish Skill package freshness", () => {
 
     expect(response.status).toBe(200);
     expect(mocks.publishShare).toHaveBeenCalledOnce();
+  });
+});
+
+describe("POST /api/publish public Share warning", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.getPublisherIdentity.mockResolvedValue({ email: publisherEmail, via: "token" });
+  });
+
+  it.each([
+    ["svg", '<svg xmlns="http://www.w3.org/2000/svg"></svg>', PUBLIC_SHARE_WARNING],
+    ["md", "# Handoff", undefined],
+  ] as const)("returns publicShareWarning only for public kinds (%s)", async (kind, content, warning) => {
+    mocks.publishShare.mockResolvedValue({
+      slug: "abc12345",
+      edited: false,
+      kind,
+      publishedBy: publisherEmail,
+    });
+
+    const response = await POST(request({ kind, content }, CURRENT_SKILL_PACKAGE_VERSION));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.shortLink).toBe("https://canvas.example/s/abc12345");
+    expect(body.publicShareWarning).toBe(warning);
   });
 });

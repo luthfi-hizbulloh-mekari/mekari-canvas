@@ -11,6 +11,12 @@ function capLabel(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${bytes / (1024 * 1024)}mb` : `${bytes / 1024}kb`;
 }
 
+const INVALID_TEXT_LABEL: Record<TextArtifactKind, string> = {
+  html: "× not html",
+  md: "× empty md",
+  svg: "× not svg",
+};
+
 export function checkDraft(draft: Draft | null): DraftCheck {
   if (!draft) return { ok: false, bytes: 0, label: "Artifact required" };
 
@@ -26,9 +32,5 @@ export function checkDraft(draft: Draft | null): DraftCheck {
 
   const error = validateTextArtifact(draft.text, draft.kind);
   if (!error) return { ok: true, bytes, label: "✓ valid" };
-  return {
-    ok: false,
-    bytes,
-    label: draft.kind === "html" ? "× not html" : "× empty md",
-  };
+  return { ok: false, bytes, label: INVALID_TEXT_LABEL[draft.kind] };
 }

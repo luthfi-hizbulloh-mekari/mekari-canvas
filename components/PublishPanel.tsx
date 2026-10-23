@@ -1,6 +1,6 @@
 "use client";
 
-import type { ArtifactKind } from "@/lib/artifact-kind";
+import { ARTIFACT_KIND, PUBLIC_SHARE_WARNING, type ArtifactKind } from "@/lib/artifact-kind";
 import { checkDraft, type Draft } from "@/lib/draft";
 import { formatBytes } from "@/lib/format-bytes";
 import { validateTitle } from "@/lib/validate";
@@ -39,6 +39,7 @@ export default function PublishPanel({
   const titleValidation = validateTitle(title);
   const editing = editTarget !== null;
   const ready = titleValidation.ok && (editing ? !draft || draftCheck.ok : draftCheck.ok);
+  const kind = draft?.kind ?? editTarget?.kind;
 
   return (
     <div className="panel">
@@ -87,6 +88,7 @@ export default function PublishPanel({
         </button>
       </div>
 
+      {kind && ARTIFACT_KIND[kind].public && <div className="warn">{PUBLIC_SHARE_WARNING}</div>}
       {!titleValidation.ok && <div className="error">{titleValidation.error}</div>}
       {error && <div className="error">{error}</div>}
     </div>

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   deleteStagedTrace: vi.fn(),
   inspectStagedTrace: vi.fn(),
   commitStagedTrace: vi.fn(),
+  put: vi.fn(),
   putMeta: vi.fn(),
 }));
 
@@ -20,6 +21,7 @@ vi.mock("@/lib/storage", () => ({
   getStorage: () => ({
     deleteStagedTrace: mocks.deleteStagedTrace,
     commitStagedTrace: mocks.commitStagedTrace,
+    put: mocks.put,
     putMeta: mocks.putMeta,
   }),
 }));
@@ -264,5 +266,30 @@ describe("publishShare trace retention", () => {
 
     expect(mocks.putMeta).toHaveBeenCalledWith({ ...existing, title: "New Title" });
     expect(mocks.inspectStagedTrace).not.toHaveBeenCalled();
+  });
+});
+
+describe("publishShare Artifact kind on Edit", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it.each([
+    ["svg", { kind: "html" as const, content: "<!doctype html><html></html>" }],
+    ["html", { kind: "svg" as const, content: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }],
+  ] as const)("rejects overwriting a %s Share with another kind", async (kind, artifact) => {
+    mocks.authorizeShareMutation.mockResolvedValue({ ok: true, meta: previous({ kind }) });
+
+    await expect(
+      publishShare({ mode: "edit", slug: "abc12345", artifact }, publisherEmail)
+    ).rejects.toMatchObject({
+      name: "PublishError",
+      status: 422,
+      code: "artifact_kind_mismatch",
+    });
+
+    expect(mocks.put).not.toHaveBeenCalled();
+    expect(mocks.putMeta).not.toHaveBeenCalled();
+    expect(mocks.commitStagedTrace).not.toHaveBeenCalled();
   });
 });

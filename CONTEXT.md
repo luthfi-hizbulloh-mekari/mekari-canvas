@@ -1,15 +1,15 @@
 # Canvas
 
-Internal Mekari tool for engineers to upload self-contained HTML visualizations, agent-facing Markdown, and Playwright traces, sharing them via Short links viewable only by Mekari employees — replacing ephemeral third-party HTML hosts and ad-hoc paste targets for rich content like PR summaries and test diagnostics. Deployed at `mekari-canvas.vercel.app`.
+Internal Mekari tool for engineers to upload self-contained HTML visualizations, agent-facing Markdown, embeddable SVG images, and Playwright traces, sharing them via Short links viewable only by Mekari employees (except SVG images, which are public so they can be embedded) — replacing ephemeral third-party HTML hosts and ad-hoc paste targets for rich content like PR summaries and test diagnostics. Deployed at `mekari-canvas.vercel.app`.
 
 ## Language
 
 **Share**:
-A single published Artifact (HTML, Markdown, or Playwright trace) accessible via a unique Short link.
+A single published Artifact (HTML, Markdown, SVG, or Playwright trace) accessible via a unique Short link.
 _Avoid_: Page, post, doc, upload
 
 **Artifact**:
-A stored payload for a Share. Three kinds — **HTML Artifact**, **Markdown Artifact**, and **Playwright Trace Artifact** (see below). HTML and Markdown Artifacts are limited to 500 KB; Playwright Trace Artifacts are limited to 50 MB. No separate uploaded asset files.
+A stored payload for a Share. Four kinds — **HTML Artifact**, **Markdown Artifact**, **SVG Artifact**, and **Playwright Trace Artifact** (see below). HTML, Markdown, and SVG Artifacts are limited to 500 KB; Playwright Trace Artifacts are limited to 50 MB. No separate uploaded asset files.
 _Avoid_: File, document, content
 
 **HTML Artifact**:
@@ -20,16 +20,20 @@ _Avoid_: HTML file, visualization file
 Raw `.md` body for **agent** consumption — not styled for human reading. Stored and served as-is (`text/markdown`). No `<html` requirement. Reject if empty or whitespace-only after trim. Typical use: agent-readable PR summaries, structured notes, copy-paste into other tools.
 _Avoid_: MD file, text doc
 
+**SVG Artifact**:
+A self-contained `.svg` image meant to be embedded inline where only a public image URL renders, such as a Bitbucket or GitHub comment. The one exception to Viewer sign-in: anyone holding its Short link can load it, so it must never carry anything that is unsafe to make public. Displays as a still or animated image only: it cannot run script or load anything outside itself. Always public — a Publisher cannot make one private; wrap it in an HTML Artifact instead.
+_Avoid_: SVG file, image upload, Visual
+
 **Playwright Trace Artifact**:
 A Playwright-generated trace ZIP intended for interactive inspection in Playwright Trace Viewer. It is a trace payload, not a general-purpose ZIP upload, is accepted only when Canvas can recognize its supported trace structure, is limited to 50 MB, and is viewable by any **Viewer** holding its Short link.
 _Avoid_: ZIP file, archive, attachment
 
 **Artifact kind**:
-Whether a Share holds an **HTML Artifact**, **Markdown Artifact**, or **Playwright Trace Artifact** — stored as `html`, `md`, or `trace`. Set at first publish — detected by file extension on upload (`.html`/`.htm` → `html`, `.md` → `md`, `.zip` → candidate `trace`) or by content sniff on paste for text artifacts; a ZIP becomes a Trace Artifact only after trace-structure validation. Immutable on **Edit** when the Artifact is overwritten — cannot overwrite one kind with another. Shares created before Markdown support may lack kind in storage — treat missing kind as `html`.
+Whether a Share holds an **HTML Artifact**, **Markdown Artifact**, **SVG Artifact**, or **Playwright Trace Artifact** — stored as `html`, `md`, `svg`, or `trace`. Set at first publish — detected by file extension on upload (`.html`/`.htm` → `html`, `.md` → `md`, `.svg` → `svg`, `.zip` → candidate `trace`) or by content sniff on paste for text artifacts; a ZIP becomes a Trace Artifact only after trace-structure validation. Immutable on **Edit** when the Artifact is overwritten — cannot overwrite one kind with another. Shares created before Markdown support may lack kind in storage — treat missing kind as `html`.
 _Avoid_: Format, type, mime
 
 **Short link**:
-The URL for a Share (e.g. `https://mekari-canvas.vercel.app/s/x7k9m2p4`). It remains stable for the Share's lifetime. HTML and Markdown Short links serve their Artifact bodies; a Playwright Trace Short link opens the external Trace Viewer, which fetches the trace from the Share's **Raw trace endpoint**. Slug is 8 characters, randomly generated — not user-chosen. Opening it requires being a **Viewer**; holding the link alone is not enough.
+The URL for a Share (e.g. `https://mekari-canvas.vercel.app/s/x7k9m2p4`). It remains stable for the Share's lifetime. HTML, Markdown, and SVG Short links serve their Artifact bodies; a Playwright Trace Short link opens the external Trace Viewer, which fetches the trace from the Share's **Raw trace endpoint**. Slug is 8 characters, randomly generated — not user-chosen. Opening it requires being a **Viewer**; holding the link alone is not enough — except for an **SVG Artifact**, whose Short link is public.
 _Avoid_: Link, URL, permalink
 
 **Slug**:
@@ -57,7 +61,7 @@ A best-effort server-side check that a candidate ZIP has a supported Playwright 
 _Avoid_: ZIP validation, malware scan, unpacking
 
 **Mekari sign-in**:
-Google OAuth restricted to `@mekari.com`. Required to view, publish, Edit, or Delete a Share in the browser. Server-verified session — replaces the former shared **Organization code**. Being signed in to Gmail elsewhere is not enough; a Viewer completes Mekari sign-in once on Canvas, then the session carries over. Homepage shows signed-in email and Sign out.
+Google OAuth restricted to `@mekari.com`. Required to view (except an **SVG Artifact**), publish, Edit, or Delete a Share in the browser. Server-verified session — replaces the former shared **Organization code**. Being signed in to Gmail elsewhere is not enough; a Viewer completes Mekari sign-in once on Canvas, then the session carries over. Homepage shows signed-in email and Sign out.
 _Avoid_: Publisher sign-in (former name), auth, login, SSO, upload gate
 
 **Viewer**:
@@ -89,7 +93,7 @@ Removing a Share entirely — its Short link returns 404. Same authorization as 
 _Avoid_: Remove, unpublish, archive
 
 **My Shares**:
-The list of Shares published by the signed-in **Publisher**, fetched from the server (**Agent API** list). Each row's primary label is the Share's **Title** when set, otherwise `/s/{slug}`; that label links to the Short link. The Short link is not shown again as separate text when Title is present. Meta shows **Artifact kind** (`html`, `md`, or `trace`); Playwright Trace rows also show their size and show an expiration date only when one exists. Actions: copy Short link, **Edit** (pencil) arms the homepage publish panel for that Share, Delete. Only visible after **Mekari sign-in**.
+The list of Shares published by the signed-in **Publisher**, fetched from the server (**Agent API** list). Each row's primary label is the Share's **Title** when set, otherwise `/s/{slug}`; that label links to the Short link. The Short link is not shown again as separate text when Title is present. Meta shows **Artifact kind** (`html`, `md`, `svg`, or `trace`); Playwright Trace rows also show their size and show an expiration date only when one exists. Actions: copy Short link, **Edit** (pencil) arms the homepage publish panel for that Share, Delete. Only visible after **Mekari sign-in**.
 _Avoid_: History, dashboard, library
 
 **Browser edit token**:
@@ -162,16 +166,18 @@ _Avoid_: skills.sh registry, harness installer, Canvas installer
 
 ## Relationships
 
-- One **Share** has exactly one **Artifact** — HTML, Markdown, or Playwright trace
+- One **Share** has exactly one **Artifact** — HTML, Markdown, SVG, or Playwright trace
 - One **Share** has at most one **Title**
 - One **Short link** maps to exactly one **Share**
-- **Viewing** any Share — every Artifact kind, including Shares created before the guard — requires being a **Viewer**: **Mekari sign-in** in the browser, or a **Publisher API token** for agents
-- A browser without **Mekari sign-in** opening a Short link is sent to sign-in and returned to that same Short link afterwards; sign-in is checked before Share existence, so outsiders cannot tell live, expired, and missing slugs apart
+- **Viewing** any Share — every Artifact kind except **SVG Artifact**, including Shares created before the guard — requires being a **Viewer**: **Mekari sign-in** in the browser, or a **Publisher API token** for agents
+- An **SVG Artifact** is public: anyone holding its Short link can load it, with or without sign-in or a token
+- A browser without **Mekari sign-in** opening a non-SVG Short link is sent to sign-in and returned to that same Short link afterwards; outsiders get the same response for live non-SVG, expired, and missing slugs, so they can tell only whether a slug is a live SVG Share
 - Any valid **Publisher API token** can read any Share — not only Shares its Publisher published
 - HTML Artifacts are served sandboxed: they render for the **Viewer** but cannot act as the Viewer against Canvas
-- Link previews (Slack, Confluence, etc.) cannot see Share content
+- SVG Artifacts are served as sandboxed images: no script, nothing loaded from outside the SVG
+- Link previews (Slack, Confluence, etc.) cannot see Share content, except an **SVG Artifact**
 - **Publishing** a Share requires **Mekari sign-in** before any paste or upload on the homepage; create sets **Published by** from the session email
-- Both homepage publishing and **Agent publish** can create or Edit HTML, Markdown, and Playwright Trace Artifacts and set **Title**
+- Both homepage publishing and **Agent publish** can create or Edit HTML, Markdown, SVG, and Playwright Trace Artifacts and set **Title**
 - Playwright Trace Artifact uploads use a binary file contract; an upload is not a base64- or JSON-encoded text Artifact
 - **Edit** keeps the same Short link; absent Edit target, publish creates a new Share
 - **Edit** may change **Title** alone, Artifact alone, or both; Title-only Edit does not touch the Artifact
@@ -214,7 +220,7 @@ _Avoid_: skills.sh registry, harness installer, Canvas installer
 
 ## Flagged ambiguities
 
-- "org-only" formerly meant link discipline + unguessable slugs; superseded — viewing now requires being a **Viewer** (Mekari sign-in or Publisher API token).
+- "org-only" formerly meant link discipline + unguessable slugs; superseded — viewing now requires being a **Viewer** (Mekari sign-in or Publisher API token), except an **SVG Artifact**, which is public by design.
 - Edit authorization: **Mekari sign-in** or **Publisher API token**; identity must match **Published by** — resolved with **Agent publish**.
 - **Organization code** (shared secret via `x-upload-gate`) superseded by **Mekari sign-in** — remove after Google OAuth ships.
 - Legacy Shares (no **Published by** in KV): **Edit** and **Delete** still require valid **Browser edit token** — grandfather only; new publishes always set **Published by**.

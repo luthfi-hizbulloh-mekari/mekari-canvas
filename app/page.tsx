@@ -9,7 +9,11 @@ import PublishPanel, { type EditTarget } from "@/components/PublishPanel";
 import { authClient } from "@/lib/auth-client";
 import type { Draft } from "@/lib/draft";
 import { publishDraft } from "@/lib/publish-draft";
-import { detectTextArtifactKind, validateTextArtifact } from "@/lib/validate";
+import {
+  detectTextArtifactKind,
+  sniffTextArtifactKind,
+  validateTextArtifact,
+} from "@/lib/validate";
 
 const LEGACY_TOKENS_KEY = "canvas.legacy-edit-tokens";
 
@@ -227,8 +231,8 @@ export default function Page() {
       const target = e.target as HTMLElement;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
       const text = e.clipboardData?.getData("text") || "";
-      const kind = detectTextArtifactKind(text);
-      if (kind === "html" && !validateTextArtifact(text, kind)) {
+      const kind = sniffTextArtifactKind(text);
+      if (kind && !validateTextArtifact(text, kind)) {
         acceptText(text, "clipboard");
       }
     };
@@ -361,7 +365,7 @@ export default function Page() {
       <input
         ref={fileInput}
         type="file"
-        accept=".html,.htm,.md,.zip,text/html,text/markdown,application/zip"
+        accept=".html,.htm,.md,.svg,.zip,text/html,text/markdown,image/svg+xml,application/zip"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -404,7 +408,7 @@ export default function Page() {
               CANVAS
             </h1>
             <div className="hint">
-              <span className="key">drop .html/.md/trace.zip</span>
+              <span className="key">drop .html/.md/.svg/trace.zip</span>
               <span className="sep">/</span>
               <span className="key">⌘V</span>
               <span className="sep">/</span>
@@ -416,7 +420,7 @@ export default function Page() {
                   <label>raw artifact</label>
                   <textarea
                     autoFocus
-                    placeholder="<!DOCTYPE html>... or # Markdown — paste here"
+                    placeholder="<!DOCTYPE html>..., <svg ...> or # Markdown — paste here"
                     onPaste={(e) => {
                       const text = e.clipboardData.getData("text");
                       const pastedKind = detectTextArtifactKind(text);

@@ -462,6 +462,13 @@ textarea {
   color: #ff4d6d;
 }
 
+.warn {
+  margin-top: 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #ffb547;
+}
+
 /* ---------- published ---------- */
 
 .published {
