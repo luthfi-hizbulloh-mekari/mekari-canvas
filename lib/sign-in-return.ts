@@ -12,3 +12,6 @@ export function safeReturnPath(raw: string | null): string {
   if (raw === "/" || (raw !== null && SHORT_LINK_PATH.test(raw))) return raw;
   return "/";
 }
+
+/** Clears a session cookie with no session behind it, then sends to /sign-in. */
+export const STALE_SESSION_PATH = "/sign-in/stale";
