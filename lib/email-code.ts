@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import type { SmtpCredentials } from "@/lib/auth-env";
+import { emailCodeHtml } from "@/lib/email-code-html";
 import { isMekariEmail } from "@/lib/mekari-email";
 
 // Everything about delivering an Email code (ADR-0018). Node runtime only: never import
@@ -68,6 +69,7 @@ export async function deliverEmailCode(
       to,
       subject: `${otp} is your Canvas code`,
       text: messageText(otp, canvasUrl),
+      html: emailCodeHtml(otp, canvasUrl, EMAIL_CODE_TTL_SECONDS / 60),
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

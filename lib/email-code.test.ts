@@ -25,7 +25,7 @@ describe("Email code delivery", () => {
     vi.restoreAllMocks();
   });
 
-  it("sends the agreed plain email to a Mekari address over Gmail SMTP", async () => {
+  it("sends the agreed email, plain text and HTML, to a Mekari address over Gmail SMTP", async () => {
     await deliverEmailCode(
       { email: "Someone@Mekari.com", otp: "482913", type: "sign-in" },
       { canvasUrl, smtp }
@@ -50,7 +50,22 @@ describe("Email code delivery", () => {
     expect(message.text).toContain(canvasUrl);
     expect(message.text).toContain("expires in 5 minutes");
     expect(message.text).toContain("If you didn't ask for this code, ignore this email.");
-    expect(message.html).toBeUndefined();
+    expect(message.html).toContain("482913");
+    expect(message.html).toContain(canvasUrl);
+    expect(message.html).toContain("5&nbsp;minutes");
+    expect(message.html).toContain(">Canvas</td>");
+    expect(message.html).not.toMatch(/Mekari|<a\b|<img\b|<link\b|@import|https?:\/\/(?!canvas\.example\.com)/i);
+  });
+
+  it("escapes the requesting URL in the HTML version", async () => {
+    await deliverEmailCode(
+      { email: "someone@mekari.com", otp: "482913", type: "sign-in" },
+      { canvasUrl: 'https://evil.example/"><img src=x>', smtp }
+    );
+
+    const html = mail.sendMail.mock.calls[0][0].html as string;
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&quot;&gt;&lt;img src=x&gt;");
   });
 
   it("drops addresses outside @mekari.com", async () => {
