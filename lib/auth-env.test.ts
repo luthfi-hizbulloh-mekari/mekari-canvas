@@ -15,7 +15,17 @@ describe("auth env on Vercel", () => {
     expect(readAuthEnv({ ...vercel, ...google })).toEqual({
       google: null,
       smtp: { user: smtp.SMTP_USER, appPassword: smtp.SMTP_APP_PASSWORD },
+      trustedOrigins: [],
     });
+  });
+
+  it("reads extra trusted origins from a comma-separated list", () => {
+    expect(
+      readAuthEnv({
+        ...vercel,
+        AUTH_TRUSTED_ORIGINS: " https://canvas-*-team.vercel.app , ,https://other.example.com",
+      }).trustedOrigins
+    ).toEqual(["https://canvas-*-team.vercel.app", "https://other.example.com"]);
   });
 
   it("requires the SMTP credentials", () => {
@@ -48,7 +58,7 @@ describe("auth env on Vercel", () => {
 
 describe("auth env locally", () => {
   it("needs neither SMTP, Upstash nor Google credentials", () => {
-    expect(readAuthEnv({})).toEqual({ google: null, smtp: null });
+    expect(readAuthEnv({})).toEqual({ google: null, smtp: null, trustedOrigins: [] });
   });
 
   it("uses SMTP only when both credentials are present", () => {

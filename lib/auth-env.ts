@@ -13,6 +13,12 @@ export type AuthEnv = {
   google: GoogleCredentials | null;
   /** `null` only off Vercel: Email codes are then printed to the server log. */
   smtp: SmtpCredentials | null;
+  /**
+   * Extra origins Better Auth accepts besides `BETTER_AUTH_URL`, from comma-separated
+   * `AUTH_TRUSTED_ORIGINS` (wildcards allowed). Set for Preview so preview deployments
+   * can sign in; empty in Production.
+   */
+  trustedOrigins: string[];
 };
 
 function onVercel(env: Env): boolean {
@@ -51,5 +57,12 @@ export function readAuthEnv(env: Env = process.env): AuthEnv {
     );
   }
 
-  return { google, smtp };
+  return { google, smtp, trustedOrigins: parseOrigins(env.AUTH_TRUSTED_ORIGINS) };
+}
+
+function parseOrigins(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 }

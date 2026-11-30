@@ -43,6 +43,7 @@ function rejectNonMekariEmail(email: string | undefined | null): void {
 export const auth = betterAuth({
   secret: authSecret(),
   baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: env.trustedOrigins,
   // Sessions, Email codes and rate-limit counters (ADR-0018).
   secondaryStorage,
   session: {
