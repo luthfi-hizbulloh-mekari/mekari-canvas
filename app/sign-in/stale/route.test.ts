@@ -55,4 +55,25 @@ describe("stale session cookie", () => {
     expect(response.headers.getSetCookie()).toEqual([]);
     expect(mocks.signOut).not.toHaveBeenCalled();
   });
+
+  it("expires every Better Auth cookie itself when sign-out throws", async () => {
+    mocks.getSessionPublisherEmail.mockResolvedValue(null);
+    mocks.signOut.mockRejectedValue(new Error("Invalid Base64 character: ."));
+
+    const response = await GET(
+      new Request("https://canvas.example.com/sign-in/stale", {
+        headers: {
+          cookie:
+            "__Secure-better-auth.session_token=old.sig; __Secure-better-auth.session_data=a.b.c; other=1",
+        },
+      })
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/sign-in");
+    expect(response.headers.getSetCookie()).toEqual([
+      "__Secure-better-auth.session_token=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure",
+      "__Secure-better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure",
+    ]);
+  });
 });
