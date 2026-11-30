@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useCountdownSeconds } from "@/app/sign-in/countdown";
 import { authClient } from "@/lib/auth-client";
 import { mekariAddress } from "@/lib/mekari-email";
@@ -8,6 +8,9 @@ import { safeReturnPath } from "@/lib/sign-in-return";
 
 const CODE_LENGTH = 6;
 const RESEND_LOCK_MS = 60_000;
+// Matches EMAIL_CODE_TTL_SECONDS; not imported, since lib/email-code pulls in nodemailer.
+const CODE_TTL_MS = 5 * 60_000;
+const CODE_STEP_KEY = "canvas:sign-in:code-step";
 
 type Step = { step: "address" } | { step: "code"; email: string; sentAt: number };
 
@@ -38,12 +41,54 @@ export function codeDigits(value: string): string {
   return value.replace(/\D/g, "").slice(0, CODE_LENGTH);
 }
 
+/**
+ * The code step saved before a reload, if its code can still be used. Android Chrome often
+ * reloads the tab while you're in the mail app fetching the code, which would otherwise
+ * drop you back at the address step.
+ */
+export function restoredCodeStep(raw: string | null, now: number): Step | null {
+  if (!raw) return null;
+  try {
+    const saved: unknown = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return null;
+    const { email, sentAt } = saved as { email?: unknown; sentAt?: unknown };
+    if (typeof email !== "string" || mekariAddress(email) !== email) return null;
+    if (typeof sentAt !== "number" || sentAt > now || now - sentAt >= CODE_TTL_MS) return null;
+    return { step: "code", email, sentAt };
+  } catch {
+    return null;
+  }
+}
+
+// sessionStorage can throw (blocked site data); the form still works without it.
+function saveCodeStep(step: Step): void {
+  try {
+    if (step.step === "code") sessionStorage.setItem(CODE_STEP_KEY, JSON.stringify(step));
+    else sessionStorage.removeItem(CODE_STEP_KEY);
+  } catch {}
+}
+
+function readCodeStep(): Step | null {
+  try {
+    return restoredCodeStep(sessionStorage.getItem(CODE_STEP_KEY), Date.now());
+  } catch {
+    return null;
+  }
+}
+
 export default function EmailCodeForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [state, setState] = useState<Step>({ step: "address" });
   const [localPart, setLocalPart] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // After mount, not in useState: the server render has no sessionStorage.
+  useEffect(() => {
+    const restored = readCodeStep();
+    if (restored) setState(restored);
+  }, []);
+  useEffect(() => saveCodeStep(state), [state]);
+
   const resendInSeconds = useCountdownSeconds(
     state.step === "code" ? state.sentAt + RESEND_LOCK_MS : null,
     RESEND_LOCK_MS / 1000,
@@ -89,6 +134,7 @@ export default function EmailCodeForm({ googleEnabled }: { googleEnabled: boolea
       setBusy(false);
       return;
     }
+    saveCodeStep({ step: "address" });
     // Full navigation, so the middleware sees the new session cookie.
     window.location.assign(returnPath());
   };
