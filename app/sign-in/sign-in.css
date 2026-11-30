@@ -1,0 +1,147 @@
+/* Mekari sign-in page. Imported by app/sign-in/page.tsx, so it ships only on /sign-in. */
+
+.sign-in-stage {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  padding: 120px 24px;
+  text-align: center;
+}
+
+.sign-in-title {
+  font-size: clamp(28px, 5vw, 42px);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.sign-in-copy {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 40px;
+}
+
+.sign-in-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.sign-in-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+}
+
+.sign-in-address,
+.sign-in-code {
+  font-family: var(--mono);
+  font-size: 14px;
+  border: 1px solid var(--line);
+  transition: border-color 0.2s ease;
+}
+
+.sign-in-address {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  cursor: text;
+}
+
+.sign-in-address:focus-within,
+.sign-in-code:focus {
+  border-color: var(--purple-soft);
+}
+
+.sign-in-address input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 0;
+  text-align: right;
+}
+
+.sign-in-suffix {
+  color: var(--dim);
+}
+
+.sign-in-code {
+  padding: 14px 16px;
+  font-size: 22px;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.sign-in-note {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.sign-in-note strong {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.sign-in-button {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 14px 28px;
+  border: 1px solid var(--line);
+  color: var(--fg);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sign-in-button:hover:not(:disabled) {
+  border-color: var(--purple-soft);
+  box-shadow: 0 0 24px var(--purple-soft);
+}
+
+.sign-in-button:disabled,
+.sign-in-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sign-in-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sign-in-link {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  transition: color 0.2s ease;
+}
+
+.sign-in-link:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.sign-in-stage .error {
+  margin-top: 24px;
+}
+
+.sign-in-agent-hint {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 40px;
+}

@@ -61,15 +61,19 @@ A best-effort server-side check that a candidate ZIP has a supported Playwright 
 _Avoid_: ZIP validation, malware scan, unpacking
 
 **Mekari sign-in**:
-Google OAuth restricted to `@mekari.com`. Required to view (except an **SVG Artifact**), publish, Edit, or Delete a Share in the browser. Server-verified session — replaces the former shared **Organization code**. Being signed in to Gmail elsewhere is not enough; a Viewer completes Mekari sign-in once on Canvas, then the session carries over. Homepage shows signed-in email and Sign out.
+Proving control of an `@mekari.com` mailbox, by entering an **Email code** sent to it (or Google OAuth restricted to `@mekari.com`, when enabled). Required to view (except an **SVG Artifact**), publish, Edit, or Delete a Share in the browser. Server-verified session — replaces the former shared **Organization code**. Being signed in to Gmail elsewhere is not enough; a Viewer completes Mekari sign-in once on Canvas, then the session carries over. Homepage shows signed-in email and Sign out.
 _Avoid_: Publisher sign-in (former name), auth, login, SSO, upload gate
+
+**Email code**:
+A one-time, six-digit code Canvas emails to an `@mekari.com` address during **Mekari sign-in**. Typed back on the same page; expires after five minutes and allows three wrong tries. Anyone who can read that mailbox can sign in as that address, including shared mailboxes and Google Groups.
+_Avoid_: OTP, magic link, PIN, verification link
 
 **Viewer**:
 A Mekari employee who opens a Short link — authenticated by **Mekari sign-in** in the browser, or by a **Publisher API token** when an agent fetches the Share. Same population as **Publisher**; the term names the reading role.
 _Avoid_: Reader, visitor, guest, anyone with the link
 
 **Publisher**:
-A **Viewer** who creates Shares — a Mekari employee who has completed **Mekari sign-in** with a `@mekari.com` Google account.
+A **Viewer** who creates Shares — a Mekari employee who has completed **Mekari sign-in**.
 _Avoid_: User, member, employee (too broad)
 
 **Trace viewer grant**:
@@ -77,7 +81,7 @@ A short-lived (about 10 minutes) permission minted when a **Viewer** opens a Pla
 _Avoid_: Signed URL, download token, trace token
 
 **Published by**:
-The Publisher's Google email, captured at Share create and stored in KV **Share** metadata. Immutable on **Edit**. Shown in **My Shares** only — not exposed on the Short link.
+The Publisher's `@mekari.com` email, captured at Share create and stored in KV **Share** metadata. Immutable on **Edit**. Shown in **My Shares** only — not exposed on the Short link.
 _Avoid_: Author, owner, creator
 
 **Blob store**:

@@ -11,7 +11,7 @@ import {
   type BlobAccessType,
 } from "@vercel/blob";
 import { ARTIFACT_KIND, type ArtifactKind } from "@/lib/artifact-kind";
-import { getRedis } from "@/lib/redis";
+import { getRedis, isRedisConfigured } from "@/lib/redis";
 import {
   DirectTraceUploadUnavailableError,
   StagedTraceNotFoundError,
@@ -268,12 +268,6 @@ export class VercelDriver implements StorageDriver {
   }
 }
 
-function hasRedisEnv(): boolean {
-  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-  return Boolean(url && token);
-}
-
 /** Linked Blob stores may use a read-write token or OIDC + store ID on Vercel. */
 function hasBlobEnv(): boolean {
   if (process.env.BLOB_READ_WRITE_TOKEN) return true;
@@ -282,7 +276,7 @@ function hasBlobEnv(): boolean {
 }
 
 export function isVercelStorageConfigured(): boolean {
-  return hasBlobEnv() && hasRedisEnv();
+  return hasBlobEnv() && isRedisConfigured();
 }
 
 export function storageConfigHint(): string {
@@ -290,7 +284,7 @@ export function storageConfigHint(): string {
   if (!hasBlobEnv()) {
     missing.push("Blob (BLOB_READ_WRITE_TOKEN or linked BLOB_STORE_ID)");
   }
-  if (!hasRedisEnv()) {
+  if (!isRedisConfigured()) {
     missing.push("Redis (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN)");
   }
   return missing.length ? `Missing: ${missing.join(", ")}` : "ok";

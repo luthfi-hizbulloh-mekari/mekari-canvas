@@ -10,7 +10,9 @@ function bearerToken(req: Request): string | null {
   return token || null;
 }
 
-async function publisherEmailFromSession(req: Request): Promise<string | null> {
+type HasHeaders = Pick<Request, "headers">;
+
+async function publisherEmailFromSession(req: HasHeaders): Promise<string | null> {
   const session = await auth.api.getSession({ headers: req.headers });
   const email = session?.user?.email;
   if (!email || !isMekariEmail(email)) return null;
@@ -47,7 +49,7 @@ export async function getPublisherEmail(req: Request): Promise<string | null> {
 }
 
 /** Session-only identity (setup code mint, token list/revoke). */
-export async function getSessionPublisherEmail(req: Request): Promise<string | null> {
+export async function getSessionPublisherEmail(req: HasHeaders): Promise<string | null> {
   const bypass = devBypassEmail();
   if (bypass) return bypass;
   return publisherEmailFromSession(req);

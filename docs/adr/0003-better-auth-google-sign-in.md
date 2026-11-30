@@ -1,5 +1,7 @@
 # Better Auth for Publisher sign-in
 
+Partially superseded by ADR-0016 (Viewer sign-in) and ADR-0018 (Email code; Google OAuth optional, sessions in Redis).
+
 Canvas uses Better Auth with Google OAuth (`hd: mekari.com`) and stateless cookie sessions for **Publisher sign-in**. Replaces the shared **Organization code** gate on publish/delete.
 
 **Considered options:** Auth.js v5 (same ecosystem — Better Auth now stewards Auth.js), roll-your-own Google OAuth, hosted auth (Clerk/Auth0 — overkill for internal `@mekari.com` gate).
