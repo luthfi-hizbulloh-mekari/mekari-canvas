@@ -19,6 +19,7 @@ vi.mock("@/lib/token-store", () => ({
 import {
   getPublisherEmail,
   getPublisherIdentity,
+  getSessionPublisherEmail,
   getTokenPublisherEmail,
 } from "@/lib/publisher-session";
 
@@ -104,5 +105,25 @@ describe("token-only identity resolution", () => {
     await expect(getTokenPublisherEmail(new Request("http://localhost"))).resolves.toBeNull();
     expect(mocks.getSession).not.toHaveBeenCalled();
     expect(mocks.devBypassEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("unreadable session cookie", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.devBypassEmail.mockReturnValue(null);
+  });
+
+  it("reads as signed out instead of throwing", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mocks.getSession.mockRejectedValue(new Error("Invalid Base64 character: ."));
+    const req = new Request("http://localhost", {
+      headers: { cookie: "better-auth.session_token=old.sig" },
+    });
+
+    await expect(getSessionPublisherEmail(req)).resolves.toBeNull();
+    await expect(getPublisherIdentity(req)).resolves.toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Invalid Base64"));
+    warn.mockRestore();
   });
 });

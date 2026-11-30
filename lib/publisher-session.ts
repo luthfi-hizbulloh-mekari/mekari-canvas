@@ -13,7 +13,17 @@ function bearerToken(req: Request): string | null {
 type HasHeaders = Pick<Request, "headers">;
 
 async function publisherEmailFromSession(req: HasHeaders): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: req.headers });
+  let session;
+  try {
+    session = await auth.api.getSession({ headers: req.headers });
+  } catch (error) {
+    // A cookie Better Auth can't parse (e.g. one from the stateless sessions before
+    // ADR-0018) throws instead of reading as signed out. Treat it as no session, so the
+    // homepage can clear it through /sign-in/stale rather than crash.
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(`[mekari sign-in] unreadable session cookie: ${reason}`);
+    return null;
+  }
   const email = session?.user?.email;
   if (!email || !isMekariEmail(email)) return null;
   return email.toLowerCase();
