@@ -259,4 +259,23 @@ describe("Share artifact GET without a Viewer", () => {
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/sign-in");
   });
+
+  it("expires leftover session_data cookies when redirecting a browser to sign-in", async () => {
+    mocks.loadLiveShare.mockResolvedValue(meta("html"));
+
+    const response = await get(
+      request({
+        "sec-fetch-mode": "navigate",
+        accept: BROWSER_ACCEPT,
+        cookie:
+          "__Secure-better-auth.session_token=old; __Secure-better-auth.session_data=a.b.c",
+      })
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(`/sign-in?callbackURL=%2Fs%2F${slug}`);
+    expect(response.headers.getSetCookie()).toEqual([
+      "__Secure-better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure",
+    ]);
+  });
 });

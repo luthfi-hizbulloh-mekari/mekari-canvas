@@ -37,11 +37,11 @@ import { auth } from "@/lib/auth";
 const ORIGIN = "http://localhost:3000";
 let logged: string[] = [];
 
-function post(path: string, body: unknown): Promise<Response> {
+function post(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<Response> {
   return auth.handler(
     new Request(`${ORIGIN}/api/auth${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: ORIGIN },
+      headers: { "content-type": "application/json", origin: ORIGIN, ...extraHeaders },
       body: JSON.stringify(body),
     })
   );
@@ -127,5 +127,36 @@ describe("Mekari sign-in with an Email code", () => {
     const google = await post("/sign-in/social", { provider: "google", callbackURL: "/" });
 
     expect(google.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("expires leftover stateless session_data cookies when signing in with an Email code", async () => {
+    await sendCode("someone@mekari.com");
+    const code = lastCode();
+
+    const signedIn = await post(
+      "/sign-in/email-otp",
+      { email: "someone@mekari.com", otp: code },
+      {
+        cookie:
+          "__Secure-better-auth.session_data=old.jwe.value; better-auth.session_data=legacy.jwe",
+      }
+    );
+
+    expect(signedIn.status).toBe(200);
+    const setCookies = signedIn.headers.getSetCookie();
+    expect(setCookies.some((c) => c.startsWith("better-auth.session_token="))).toBe(true);
+    expect(
+      setCookies.some(
+        (c) =>
+          c.startsWith("__Secure-better-auth.session_data=;") &&
+          c.includes("Max-Age=0") &&
+          c.includes("Secure")
+      )
+    ).toBe(true);
+    expect(
+      setCookies.some(
+        (c) => c.startsWith("better-auth.session_data=;") && c.includes("Max-Age=0")
+      )
+    ).toBe(true);
   });
 });
