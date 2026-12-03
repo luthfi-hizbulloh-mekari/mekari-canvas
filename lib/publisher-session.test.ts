@@ -126,4 +126,18 @@ describe("unreadable session cookie", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Invalid Base64"));
     warn.mockRestore();
   });
+
+  it("strips leftover session_data cookies before calling getSession", async () => {
+    mocks.getSession.mockResolvedValue({ user: { email: "peer@mekari.com" } });
+    const req = new Request("http://localhost", {
+      headers: {
+        cookie:
+          "__Secure-better-auth.session_token=new.tok; __Secure-better-auth.session_data=old.jwe.cookie",
+      },
+    });
+
+    await expect(getSessionPublisherEmail(req)).resolves.toBe("peer@mekari.com");
+    const [{ headers }] = mocks.getSession.mock.calls[0];
+    expect(headers.get("cookie")).toBe("__Secure-better-auth.session_token=new.tok");
+  });
 });

@@ -13,6 +13,7 @@ import {
   EMAIL_CODE_TTL_SECONDS,
 } from "@/lib/email-code";
 import { isMekariEmail } from "@/lib/mekari-email";
+import { sessionDataCookieNames } from "@/lib/stale-session-data";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 const SEND_EMAIL_CODE_PATH = "/email-otp/send-verification-otp";
@@ -59,6 +60,18 @@ export const auth = betterAuth({
       if (!(await allowEmailCodeSend(ctx.body?.email, secondaryStorage?.increment))) {
         throw new APIError("TOO_MANY_REQUESTS", {
           message: "Too many codes requested for this address. Wait a minute and try again.",
+        });
+      }
+    }),
+    // Drop any leftover pre-ADR-0018 stateless `session_data` cookie when a new session is
+    // issued, since Better Auth's `setCookieCache` returns early with cookieCache disabled.
+    after: createAuthMiddleware(async (ctx) => {
+      if (!ctx.context.newSession) return;
+      for (const name of sessionDataCookieNames(ctx.headers?.get("cookie") ?? null)) {
+        ctx.setCookie(name, "", {
+          ...ctx.context.authCookies.sessionData.attributes,
+          secure: name.startsWith("__Secure-"),
+          maxAge: 0,
         });
       }
     }),

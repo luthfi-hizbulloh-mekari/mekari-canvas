@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { devBypassEmail } from "@/lib/dev-bypass";
 import { isMekariEmail } from "@/lib/mekari-email";
+import { stripSessionDataCookies } from "@/lib/stale-session-data";
 import { validateBearerToken } from "@/lib/token-store";
 
 function bearerToken(req: Request): string | null {
@@ -15,7 +16,7 @@ type HasHeaders = Pick<Request, "headers">;
 async function publisherEmailFromSession(req: HasHeaders): Promise<string | null> {
   let session;
   try {
-    session = await auth.api.getSession({ headers: req.headers });
+    session = await auth.api.getSession({ headers: stripSessionDataCookies(req.headers) });
   } catch (error) {
     // A cookie Better Auth can't parse (e.g. one from the stateless sessions before
     // ADR-0018) throws instead of reading as signed out. Treat it as no session, so the

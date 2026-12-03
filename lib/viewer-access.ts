@@ -3,6 +3,7 @@ import { ARTIFACT_KIND } from "@/lib/artifact-kind";
 import { getPublisherIdentity, getTokenPublisherEmail } from "@/lib/publisher-session";
 import { signInPathFor } from "@/lib/sign-in-return";
 import { viewerSignInRequiredText } from "@/lib/skill-distribution";
+import { expireSessionDataCookies } from "@/lib/stale-session-data";
 import type { ShareMeta } from "@/lib/storage";
 import { hasValidTraceViewerGrant } from "@/lib/trace-viewer-grant";
 
@@ -41,10 +42,11 @@ export async function viewerDenial(
   // A presented-but-rejected Authorization header is an agent: 401, never a sign-in page.
   if (!req.headers.has("authorization") && isPageNavigation(req)) {
     // Relative: BETTER_AUTH_URL may point a preview deployment at production.
-    return new Response(null, {
-      status: 302,
-      headers: { location: signInPathFor(slug), "cache-control": "no-store" },
-    });
+    const headers = new Headers({ location: signInPathFor(slug), "cache-control": "no-store" });
+    for (const cookie of expireSessionDataCookies(req.headers.get("cookie"))) {
+      headers.append("set-cookie", cookie);
+    }
+    return new Response(null, { status: 302, headers });
   }
   return viewerRequired(req);
 }
